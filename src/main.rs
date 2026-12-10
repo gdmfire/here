@@ -144,7 +144,7 @@ struct Args {
     )]
     log_level: LogLevel,
 
-    /// Attach a VirtIO block device; may be repeated. Format: virtio-block:PATH
+    /// Attach a VirtIO device. May be repeated. Formats: virtio-block:PATH, virtio-rng
     #[arg(
         long = "device",
         value_name = "TYPE:PATH",

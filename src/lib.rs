@@ -50,6 +50,12 @@ impl FromStr for DeviceConfig {
     type Err = String;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
+        if s == "virtio-rng" {
+            return Ok(DeviceConfig {
+                dev_type: VirtIODeviceEnum::VirtIORng,
+                path: PathBuf::new(),
+            });
+        }
         let mut parts = s.split(':');
         let dev_type = match parts.next() {
             Some("virtio-block") => VirtIODeviceEnum::VirtIOBlock,

@@ -303,8 +303,10 @@ mod native {
     use crate::{
         DeviceConfig,
         device::virtio::{
-            virtio_block::VirtIOBlkDeviceBuilder, virtio_device::VirtIODeviceEnum,
+            virtio_block::VirtIOBlkDeviceBuilder,
+            virtio_device::{VirtIODeviceEnum, VirtIODeviceTrait},
             virtio_mmio::VirtIOMMIO,
+            virtio_rng::VirtIORng,
         },
     };
 
@@ -316,9 +318,9 @@ mod native {
             irq: PeriphIrqId,
             config: DeviceConfig,
         ) -> Self {
-            let virtio_device = match config.dev_type {
-                VirtIODeviceEnum::VirtIOBlock => {
-                    let ram_base = unsafe { &mut self.ram_ref.as_mut_unchecked()[0] as *mut u8 };
+            let ram_base = unsafe { &mut self.ram_ref.as_mut_unchecked()[0] as *mut u8 };
+            let virtio_device: Box<UnsafeCell<dyn VirtIODeviceTrait>> = match config.dev_type {
+                VirtIODeviceEnum::VirtIOBlock => Box::new(UnsafeCell::new(
                     VirtIOBlkDeviceBuilder::new(
                         ram_base,
                         String::from(config.path.to_str().unwrap()),
@@ -327,13 +329,16 @@ mod native {
                         crate::device::virtio::virtio_block::VirtIOBlockFeature::BlockSize,
                     )
                     .host_feature(crate::device::virtio::virtio_block::VirtIOBlockFeature::Flush)
-                    .get_and_spawner_task(&mut self.spawner)
-                }
+                    .get_and_spawner_task(&mut self.spawner),
+                )),
+                VirtIODeviceEnum::VirtIORng => Box::new(UnsafeCell::new(
+                    VirtIORng::new(ram_base).expect("failed to seed VirtIO RNG from host"),
+                )),
                 dev_type => {
                     panic!("unsupport device: {:#?}", dev_type);
                 }
             };
-            let virtio_mmio_device = VirtIOMMIO::new(Box::new(UnsafeCell::new(virtio_device)));
+            let virtio_mmio_device = VirtIOMMIO::new(virtio_device);
             self.add_plic_device(Box::new(virtio_mmio_device), base, size, irq)
         }
     }

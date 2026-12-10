@@ -1,0 +1,12 @@
+/include/ "virt.dts"
+
+/ {
+    soc {
+        virtio@10001000 {
+            compatible = "virtio,mmio";
+            reg = <0 0x10001000 0 0x1000>;
+            interrupt-parent = <0x11>;
+            interrupts = <1>;
+        };
+    };
+};
