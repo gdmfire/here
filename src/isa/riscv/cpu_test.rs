@@ -775,6 +775,88 @@ fn test_packed_decode() {
 }
 
 #[cfg(feature = "custom-instr")]
+fn packed_instruction(subtract: bool, rd: u32, rs1: u32, rs2: u32) -> u32 {
+    rs2 << 20 | rs1 << 15 | (1 + u32::from(subtract)) << 12 | rd << 7 | 0x0b
+}
+
+#[cfg(feature = "custom-instr")]
+fn packed_reference(a: WordType, b: WordType, subtract: bool) -> WordType {
+    let mut result = 0;
+    for shift in (0..WordType::BITS).step_by(8) {
+        let x = ((a >> shift) & 255) as i32;
+        let y = ((b >> shift) & 255) as i32;
+        let lane = if subtract { x - y } else { x + y };
+        result |= (lane.rem_euclid(256) as WordType) << shift;
+    }
+    result
+}
+
+#[cfg(feature = "custom-instr")]
+#[test]
+fn test_packed_execution() {
+    let mut rng = ExecTester::new();
+    let boundary = [
+        (0, 0),
+        (WordType::MAX, WordType::MAX),
+        (0, WordType::MAX),
+        (0x0102_0304, 0x0506_0708),
+        (0x01ff, 1),
+        (0x0100, 1),
+        (
+            0xff80_ff01_00ff_0000_u64 as WordType,
+            0x0181_0100_ff01_0001_u64 as WordType,
+        ),
+    ];
+    for (a, b) in boundary
+        .into_iter()
+        .chain((0..128).map(|_| rng.rand_word2()))
+    {
+        for subtract in [false, true] {
+            run_test_exec_decode(
+                packed_instruction(subtract, 3, 1, 2),
+                |builder| builder.reg(1, a).reg(2, b).pc(ram_config::BASE_ADDR),
+                |checker| {
+                    checker
+                        .reg(3, packed_reference(a, b, subtract))
+                        .reg(1, a)
+                        .reg(2, b)
+                        .pc(ram_config::BASE_ADDR + 4)
+                        .csr(Minstret::get_index(), 1)
+                },
+            );
+        }
+    }
+}
+
+#[cfg(feature = "custom-instr")]
+#[test]
+fn test_packed_mixed_step() {
+    let program = [
+        0x0ff0_0093,                        // addi x1, x0, 255
+        0x0010_0113,                        // addi x2, x0, 1
+        packed_instruction(false, 1, 1, 2), // padd8 x1, x1, x2 (0)
+        0x1000_8193,                        // addi x3, x1, 256
+        packed_instruction(true, 2, 3, 2),  // psub8 x2, x3, x2 (0x1ff)
+        packed_instruction(false, 0, 2, 3), // padd8 x0, x2, x3
+        packed_instruction(true, 0, 3, 2),  // psub8 x0, x3, x2
+        0x0020_0233,                        // add x4, x0, x2
+    ];
+    run_test_cpu_step(
+        &program,
+        |builder| builder.pc(ram_config::BASE_ADDR),
+        |checker| {
+            checker
+                .reg(1, 0)
+                .reg(2, 0x1ff)
+                .reg(3, 0x100)
+                .reg(4, 0x1ff)
+                .pc(ram_config::BASE_ADDR + 4 * program.len() as WordType)
+                .csr(Minstret::get_index(), program.len() as WordType)
+        },
+    );
+}
+
+#[cfg(feature = "custom-instr")]
 #[ignore = "custom-instr"]
 #[test]
 fn test_custom_instr() {

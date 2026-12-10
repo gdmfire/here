@@ -32,7 +32,7 @@ RV_DUMP_PROMPT := RV_DUMP
 RV_OBJCOPY_PROMPT := RV_OBJCOPY
 
 TARGETS += main fib prime matrix_mul vector_kernels io_bench trap_test virtio_blk_test ecall_test interrupt_test float clint uart_interrupt_test
-TARGETS += packed_decode
+TARGETS += packed_decode packed_golden
 TARGET_ELFS := $(patsubst %,$(BIN)/%.elf,$(TARGETS))
 TARGET_DUMPS := $(patsubst %,$(DUMP)/%.dump,$(TARGETS))
 TARGET ?= main
@@ -79,7 +79,7 @@ $(OBJ)/%.o: $(SRC)/%.c
 	$(Q) $(RV_CC) $(RV_CFLAG) -c $< -o $@
 
 
-$(OBJ)/packed_decode.o: $(INC)/custom_ops.h
+$(OBJ)/packed_decode.o $(OBJ)/packed_golden.o: $(INC)/custom_ops.h
 
 # dump target elf
 dump_all: $(TARGET_DUMPS)
