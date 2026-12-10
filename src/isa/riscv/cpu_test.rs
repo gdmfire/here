@@ -745,6 +745,35 @@ fn test_rv_c_float() {
     );
 }
 
+#[test]
+fn test_packed_decode() {
+    let decoder = Decoder::new();
+    for raw in [0x0020_918b, 0x0020_a18b] {
+        let decoded = decoder.decode(raw.into());
+        #[cfg(feature = "custom-instr")]
+        {
+            let decoded = decoded.unwrap();
+            let expected = if raw == 0x0020_918b {
+                RiscvInstr::PADD8
+            } else {
+                RiscvInstr::PSUB8
+            };
+            assert_eq!(decoded.instr, expected);
+            assert_eq!(
+                decoded.info,
+                RVInstrInfo::R {
+                    rd: 3,
+                    rs1: 1,
+                    rs2: 2
+                }
+            );
+            assert_eq!(decoded.len, 4);
+        }
+        #[cfg(not(feature = "custom-instr"))]
+        assert!(decoded.is_none());
+    }
+}
+
 #[cfg(feature = "custom-instr")]
 #[ignore = "custom-instr"]
 #[test]

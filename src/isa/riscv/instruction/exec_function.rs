@@ -245,6 +245,34 @@ where
 
 pub(in super::super) type ExecSubu<T = WordType> = ExecSub<T>;
 
+#[cfg(feature = "custom-instr")]
+pub(super) struct ExecPackedAdd8;
+
+#[cfg(feature = "custom-instr")]
+impl ExecTrait<Result<WordType, Exception>> for ExecPackedAdd8 {
+    fn exec(a: WordType, b: WordType) -> Result<WordType, Exception> {
+        let a = a.to_le_bytes();
+        let b = b.to_le_bytes();
+        Ok(WordType::from_le_bytes(std::array::from_fn(|lane| {
+            a[lane].wrapping_add(b[lane])
+        })))
+    }
+}
+
+#[cfg(feature = "custom-instr")]
+pub(super) struct ExecPackedSub8;
+
+#[cfg(feature = "custom-instr")]
+impl ExecTrait<Result<WordType, Exception>> for ExecPackedSub8 {
+    fn exec(a: WordType, b: WordType) -> Result<WordType, Exception> {
+        let a = a.to_le_bytes();
+        let b = b.to_le_bytes();
+        Ok(WordType::from_le_bytes(std::array::from_fn(|lane| {
+            a[lane].wrapping_sub(b[lane])
+        })))
+    }
+}
+
 /// Reverse subtraction executor for instructions whose scalar/immediate operand is the minuend.
 ///
 /// `ExecSub` computes `a - b`; this executor computes `b - a` with wrapping semantics.

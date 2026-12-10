@@ -316,6 +316,20 @@ pub(in crate::isa::riscv) fn get_exec_func(
         // RV_Custom
         //---------------------------------------
         #[cfg(feature = "custom-instr")]
+        RiscvInstr::PADD8 => |info, cpu| {
+            exec_arith::<ExecPackedAdd8>(info, cpu)?;
+            static LOG_EXECUTION: std::sync::Once = std::sync::Once::new();
+            LOG_EXECUTION.call_once(|| log::info!("Executed PADD8: {info:?}"));
+            Ok(())
+        },
+        #[cfg(feature = "custom-instr")]
+        RiscvInstr::PSUB8 => |info, cpu| {
+            exec_arith::<ExecPackedSub8>(info, cpu)?;
+            static LOG_EXECUTION: std::sync::Once = std::sync::Once::new();
+            LOG_EXECUTION.call_once(|| log::info!("Executed PSUB8: {info:?}"));
+            Ok(())
+        },
+        #[cfg(feature = "custom-instr")]
         RiscvInstr::MY_INSTR0_R => todo!(),
         #[cfg(feature = "custom-instr")]
         RiscvInstr::MY_INSTR1_DISPLAY => |info, cpu| {
