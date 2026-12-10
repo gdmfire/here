@@ -32,7 +32,7 @@ RV_DUMP_PROMPT := RV_DUMP
 RV_OBJCOPY_PROMPT := RV_OBJCOPY
 
 TARGETS += main fib prime matrix_mul vector_kernels io_bench trap_test virtio_blk_test ecall_test interrupt_test float clint uart_interrupt_test
-TARGETS += packed_decode packed_golden
+TARGETS += packed_decode packed_golden monitor
 TARGET_ELFS := $(patsubst %,$(BIN)/%.elf,$(TARGETS))
 TARGET_DUMPS := $(patsubst %,$(DUMP)/%.dump,$(TARGETS))
 TARGET ?= main
@@ -80,6 +80,16 @@ $(OBJ)/%.o: $(SRC)/%.c
 
 
 $(OBJ)/packed_decode.o $(OBJ)/packed_golden.o: $(INC)/custom_ops.h
+
+$(OBJ)/monitor.o $(OBJ)/monitor_entry.o: RV_CFLAG += -march=rv64imfd_zicsr
+$(OBJ)/monitor.o: Makefile
+
+$(OBJ)/monitor_entry.o: $(SRC)/monitor_entry.S Makefile
+	@ $(call echo_cmd, $(RV_CC_PROMPT), $@)
+	$(Q) mkdir -p $(OBJ)
+	$(Q) $(RV_CC) $(RV_CFLAG) -c $< -o $@
+
+$(BIN)/monitor.elf: $(OBJ)/monitor_entry.o
 
 # dump target elf
 dump_all: $(TARGET_DUMPS)
